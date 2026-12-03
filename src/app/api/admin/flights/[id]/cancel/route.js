@@ -22,28 +22,39 @@ export async function POST(_req, { params }) {
         data: { status: 'Cancelled' }
       });
 
-      const affected = await tx.booking.findMany({
+      const affectedBookings = await tx.booking.findMany({
         where: { flightId: id, status: 'CONFIRMED' }
       });
 
       const offers = [];
-      for (const b of affected) {
+      for (const b of affectedBookings) {
         const offer = await tx.rebookOffer.create({
           data: {
-            bookingId: b.id,
+            journeyRef: b.journeyRef,
+            userId: b.userId,
+            oldFlightId: flight.id,
             newFlightId: null,
-            finalFare: b.totalAmount,
-            status: 'OFFERED'
+            priceDifference: 0,
+            status: 'PENDING'
           }
         });
         offers.push(offer);
 
+        const flightCode = flight.flightNumber || flight.flightNo || flight.id;
         await tx.notification.create({
           data: {
             userId: b.userId,
-            message: `Your flight ${flight.flightNumber || flight.flightNo} was cancelled; choose a free alternative.`
+            title: `Flight ${flightCode} Cancelled`,
+            message: `Flight ${flightCode} was cancelled under ${b.journeyRef}. Price-protected rebooking offer available.`
           }
         });
+
+        if (b.tripId) {
+          await tx.trip.updateMany({
+            where: { id: b.tripId },
+            data: { status: 'Cancelled' }
+          });
+        }
       }
 
       return { offers };
@@ -55,7 +66,7 @@ export async function POST(_req, { params }) {
 
     return Response.json({ ok: true, offers: result.offers });
   } catch (err) {
-    console.error(err);
-    return Response.json({ error: 'ADMIN_CANCEL_FAILED' }, { status: 500 });
+    console.error('ADMIN_CANCEL_ERROR:', err);
+    return Response.json({ error: 'ADMIN_CANCEL_FAILED', detail: err?.message }, { status: 500 });
   }
 }
