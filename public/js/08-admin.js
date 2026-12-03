@@ -1,5 +1,4 @@
 // 8. AIRLINE ADMIN OPERATIONS & GATE QR SCANNER
-let pendingCancelFlightId = null;
 
 function renderAdminDashboard() {
   const tbody = document.getElementById('admin-flights-tbody');
@@ -83,7 +82,7 @@ async function simulateGateScan() {
 }
 
 async function openCancelImpactModal(id) {
-  pendingCancelFlightId = id;
+  window.pendingCancelFlightId = id;
   const f = ADMIN_FLIGHTS.find((item) => item.id === id);
   if (!f) return;
 
@@ -104,14 +103,14 @@ async function openCancelImpactModal(id) {
 }
 
 function closeCancelImpact() {
-  pendingCancelFlightId = null;
+  window.pendingCancelFlightId = null;
   document.getElementById('cancel-impact-modal').classList.add('hidden');
 }
 
 async function confirmAdminCancellation() {
-  const f = ADMIN_FLIGHTS.find((item) => item.id === pendingCancelFlightId);
+  const f = ADMIN_FLIGHTS.find((item) => item.id === window.pendingCancelFlightId);
   try {
-    await api(`/api/admin/flights/${encodeURIComponent(pendingCancelFlightId)}/cancel`, { method: 'POST' });
+    await api(`/api/admin/flights/${encodeURIComponent(window.pendingCancelFlightId)}/cancel`, { method: 'POST' });
   } catch (err) {}
   if (f) {
     f.status = 'Cancelled';
