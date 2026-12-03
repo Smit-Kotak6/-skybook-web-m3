@@ -1,14 +1,13 @@
 import { prisma } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 
 export async function POST(_req, { params }) {
   try {
-    const session = await getSession();
-    const userId = session?.userId || session?.id;
-    if (!userId) {
+    const user = await getCurrentUser();
+    if (!user?.id) {
       return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
-    if (session?.role && String(session.role).toLowerCase() !== 'admin') {
+    if (String(user.role || '').toLowerCase() !== 'admin') {
       return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
@@ -23,20 +22,18 @@ export async function POST(_req, { params }) {
         data: { status: 'Cancelled' }
       });
 
-      const affectedBookings = await tx.booking.findMany({
+      const affected = await tx.booking.findMany({
         where: { flightId: id, status: 'CONFIRMED' }
       });
 
       const offers = [];
-      for (const b of affectedBookings) {
+      for (const b of affected) {
         const offer = await tx.rebookOffer.create({
           data: {
-            journeyRef: b.journeyRef,
-            userId: b.userId,
-            oldFlightId: flight.id,
+            bookingId: b.id,
             newFlightId: null,
-            priceDifference: 0,
-            status: 'PENDING'
+            finalFare: b.totalAmount,
+            status: 'OFFERED'
           }
         });
         offers.push(offer);
@@ -44,17 +41,9 @@ export async function POST(_req, { params }) {
         await tx.notification.create({
           data: {
             userId: b.userId,
-            title: `Flight ${flight.flightNumber} Cancelled`,
-            message: `Flight ${flight.flightNumber} (${flight.originCode} → ${flight.destCode}) was cancelled under ${b.journeyRef}. Price-protected rebooking offer available.`
+            message: `Your flight ${flight.flightNumber || flight.flightNo} was cancelled; choose a free alternative.`
           }
         });
-
-        if (b.tripId) {
-          await tx.trip.updateMany({
-            where: { id: b.tripId },
-            data: { status: 'Cancelled' }
-          });
-        }
       }
 
       return { offers };
