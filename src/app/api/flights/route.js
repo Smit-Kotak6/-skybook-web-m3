@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { parseSeatList, getActiveHeldSeats } from '@/lib/seats';
+import { findSplitFlights } from '@/lib/splitTicket';
 
 export async function GET(req) {
   try {
@@ -13,10 +14,12 @@ export async function GET(req) {
     if (from) where.originCode = from;
     if (to) where.destCode = to;
 
+    let dateFilter = null;
     if (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
       const start = new Date(`${dateStr}T00:00:00.000Z`);
       const end = new Date(`${dateStr}T23:59:59.999Z`);
-      where.departureAt = { gte: start, lte: end };
+      dateFilter = { gte: start, lte: end };
+      where.departureAt = dateFilter;
     }
 
     let flights = await prisma.flight.findMany({
@@ -29,7 +32,6 @@ export async function GET(req) {
       orderBy: { departureAt: 'asc' }
     });
 
-    // If no flights match the exact date filter on a route, fall back to route flights so search always shows schedules
     if (flights.length === 0 && (from || to)) {
       const fallbackWhere = { status: 'Scheduled' };
       if (from) fallbackWhere.originCode = from;
@@ -55,7 +57,34 @@ export async function GET(req) {
       };
     });
 
-    return NextResponse.json({ flights: formatted });
+    let splitFlights = [];
+    if (from && to && from !== to) {
+      const poolWhere = { status: 'Scheduled' };
+      if (dateFilter) poolWhere.departureAt = dateFilter;
+      let pool = await prisma.flight.findMany({
+        where: poolWhere,
+        include: {
+          origin: true,
+          dest: true,
+          seatHolds: { where: { status: 'ACTIVE' } }
+        },
+        orderBy: { departureAt: 'asc' }
+      });
+      if (pool.length === 0 && dateFilter) {
+        pool = await prisma.flight.findMany({
+          where: { status: 'Scheduled' },
+          include: {
+            origin: true,
+            dest: true,
+            seatHolds: { where: { status: 'ACTIVE' } }
+          },
+          orderBy: { departureAt: 'asc' }
+        });
+      }
+      splitFlights = findSplitFlights(pool, { from, to, now });
+    }
+
+    return NextResponse.json({ flights: [...formatted, ...splitFlights] });
   } catch (err) {
     return NextResponse.json({ error: 'FLIGHTS_FETCH_FAILED' }, { status: 500 });
   }
