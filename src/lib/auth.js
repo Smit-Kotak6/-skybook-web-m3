@@ -3,6 +3,14 @@ import { cookies } from 'next/headers';
 import { prisma } from './db';
 import { config } from './config';
 
+export const VALID_ROLES = ['passenger', 'student', 'admin'];
+export const PUBLIC_SIGNUP_ROLES = ['passenger', 'student'];
+
+export function normalizeRole(role) {
+  const r = String(role || '').trim().toLowerCase();
+  return VALID_ROLES.includes(r) ? r : null;
+}
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -62,8 +70,23 @@ export async function getCurrentUser() {
     }
 
     const { passwordHash, ...safeUser } = session.user;
-    return safeUser;
+    return { ...safeUser, role: String(safeUser.role).toLowerCase() };
   } catch (err) {
     return null;
   }
+}
+
+export async function requireRole(allowedRoles) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { error: Response.json({ error: 'UNAUTHENTICATED' }, { status: 401 }) };
+  }
+  const list = Array.isArray(allowedRoles)
+    ? allowedRoles.map((r) => String(r).toLowerCase())
+    : [String(allowedRoles).toLowerCase()];
+
+  if (allowedRoles && !list.includes(String(user.role).toLowerCase())) {
+    return { error: Response.json({ error: 'FORBIDDEN_ROLE' }, { status: 403 }) };
+  }
+  return { user };
 }

@@ -12,7 +12,8 @@ model User {
   email         String         @unique
   name          String
   passwordHash  String
-  role          String         @default("passenger") // "passenger" | "admin"
+  role          String         @default("passenger") // "passenger" | "student" | "admin"
+  studentId     String?
   sessions      Session[]
   bookings      Booking[]
   trips         Trip[]

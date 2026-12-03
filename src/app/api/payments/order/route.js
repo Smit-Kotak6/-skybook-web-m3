@@ -11,6 +11,9 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
+    if (!['passenger', 'student'].includes(String(user.role).toLowerCase())) {
+      return NextResponse.json({ error: 'ADMIN_CANNOT_BOOK_PASSENGER_TICKETS' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const holdId = body.holdId ? String(body.holdId).trim() : null;
@@ -32,8 +35,10 @@ export async function POST(req) {
         return NextResponse.json({
           orderId: existingBooking.orderId,
           amount: existingBooking.totalAmount * 100,
+          currency: 'INR',
           keyId: process.env.RAZORPAY_KEY_ID || 'rzp_test_demo',
           total: existingBooking.totalAmount,
+          mode: existingBooking.orderId.startsWith('order_test_') ? 'test_fallback' : 'razorpay',
           idempotent: true
         });
       }
@@ -50,6 +55,9 @@ export async function POST(req) {
       if (!hold || hold.status !== 'ACTIVE' || new Date(hold.expiresAt) <= new Date()) {
         return NextResponse.json({ error: 'HOLD_EXPIRED_OR_INVALID' }, { status: 409 });
       }
+      if (hold.userId && hold.userId !== user.id) {
+        return NextResponse.json({ error: 'HOLD_OWNERSHIP_MISMATCH' }, { status: 403 });
+      }
     }
 
     const unitFare = calculateUnitFare(flight, cabin);
@@ -60,13 +68,18 @@ export async function POST(req) {
     });
 
     const receipt = `rcpt_${Date.now()}_${hold ? hold.id.slice(-6) : flight.id.slice(-6)}`;
-    const order = createPaymentOrder({
+    const order = await createPaymentOrder({
       amountPaise: total * 100,
-      receipt
+      receipt,
+      notes: {
+        userId: user.id,
+        role: user.role,
+        flightId: flight.id,
+        cabin,
+        pax: String(pax)
+      }
     });
 
-    // Store pending order reference in an existing or lightweight booking record if needed,
-    // or pass metadata via orderId/holdId
     const seats = hold ? parseSeatList(hold.seats) : [];
 
     return NextResponse.json({
@@ -74,6 +87,7 @@ export async function POST(req) {
       amount: order.amount,
       currency: order.currency,
       keyId: order.keyId,
+      mode: order.mode,
       total,
       breakdown: { baseFare, gstAmount, extraAmount },
       holdId: hold ? hold.id : null,
@@ -84,6 +98,7 @@ export async function POST(req) {
       idempotencyKey
     });
   } catch (err) {
+    console.error('ORDER_CREATE_ERROR:', err);
     return NextResponse.json({ error: 'ORDER_CREATE_FAILED' }, { status: 500 });
   }
 }

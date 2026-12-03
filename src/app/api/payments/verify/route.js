@@ -13,6 +13,9 @@ export async function POST(req) {
     if (!user) {
       return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
+    if (!['passenger', 'student'].includes(String(user.role).toLowerCase())) {
+      return NextResponse.json({ error: 'ADMIN_CANNOT_BOOK_PASSENGER_TICKETS' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const orderId = String(body.razorpay_order_id || '').trim();
@@ -54,6 +57,9 @@ export async function POST(req) {
       if (holdId) {
         hold = await tx.seatHold.findUnique({ where: { id: holdId } });
         if (hold) {
+          if (hold.userId && hold.userId !== user.id) {
+            throw new Error('HOLD_OWNERSHIP_MISMATCH');
+          }
           seats = parseSeatList(hold.seats);
         }
       }
@@ -151,6 +157,12 @@ export async function POST(req) {
     if (err.message === 'FLIGHT_NOT_FOUND') {
       return NextResponse.json({ error: 'FLIGHT_NOT_FOUND' }, { status: 404 });
     }
-    return NextResponse.json({ error: 'PAYMENT_VERIFY_FAILED', detail: err?.message || 'Unknown error' }, { status: 500 });
+    if (err.message === 'HOLD_OWNERSHIP_MISMATCH') {
+      return NextResponse.json({ error: 'HOLD_OWNERSHIP_MISMATCH' }, { status: 403 });
+    }
+    return NextResponse.json(
+      { error: 'PAYMENT_VERIFY_FAILED', detail: err?.message || 'Unknown error' },
+      { status: 500 }
+    );
   }
 }

@@ -1,14 +1,42 @@
 ﻿import crypto from 'crypto';
+import Razorpay from 'razorpay';
 import { config } from './config';
 
-export function createPaymentOrder({ amountPaise, receipt }) {
-  const hasRealKeys = Boolean(config.razorpayKeyId && config.razorpayKeySecret);
-  if (hasRealKeys && !config.razorpayKeyId.startsWith('rzp_test_placeholder') && !config.razorpayKeyId.startsWith('rzp_test_local')) {
-    return {
-      orderId: `order_${crypto.randomBytes(8).toString('hex')}`,
-      amount: amountPaise,
+function hasLiveOrTestRazorpayKeys() {
+  const keyId = String(config.razorpayKeyId || '').trim();
+  const keySecret = String(config.razorpayKeySecret || '').trim();
+  if (!keyId || !keySecret) return false;
+  if (
+    keyId.startsWith('rzp_test_placeholder') ||
+    keyId.startsWith('rzp_test_local') ||
+    keyId === 'rzp_test_demo'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export async function createPaymentOrder({ amountPaise, receipt, notes = {} }) {
+  const safeAmount = Math.max(100, Math.round(Number(amountPaise || 0)));
+
+  if (hasLiveOrTestRazorpayKeys()) {
+    const instance = new Razorpay({
+      key_id: config.razorpayKeyId,
+      key_secret: config.razorpayKeySecret
+    });
+
+    const rzOrder = await instance.orders.create({
+      amount: safeAmount,
       currency: 'INR',
       receipt,
+      notes
+    });
+
+    return {
+      orderId: rzOrder.id,
+      amount: rzOrder.amount,
+      currency: rzOrder.currency || 'INR',
+      receipt: rzOrder.receipt || receipt,
       keyId: config.razorpayKeyId,
       mode: 'razorpay'
     };
@@ -16,7 +44,7 @@ export function createPaymentOrder({ amountPaise, receipt }) {
 
   return {
     orderId: `order_test_${crypto.randomBytes(8).toString('hex')}`,
-    amount: amountPaise,
+    amount: safeAmount,
     currency: 'INR',
     receipt,
     keyId: config.razorpayKeyId || 'rzp_test_demo',
@@ -27,12 +55,11 @@ export function createPaymentOrder({ amountPaise, receipt }) {
 export function verifyRazorpaySignature({ orderId, paymentId, signature }) {
   if (!orderId || !paymentId) return false;
 
-  // Allow test/simulated signatures in local test mode
   if (
-    signature === 'test_valid_signature' ||
-    signature === 'sim_signature' ||
-    String(signature || '').startsWith('sim_') ||
-    String(orderId || '').startsWith('order_test_')
+    String(orderId).startsWith('order_test_') &&
+    (signature === 'test_valid_signature' ||
+      signature === 'sim_signature' ||
+      String(signature || '').startsWith('sim_'))
   ) {
     return true;
   }

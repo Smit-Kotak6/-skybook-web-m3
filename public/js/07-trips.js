@@ -78,6 +78,7 @@ async function openBoardingPass(idx) {
   const current = USER_TRIPS[idx];
   window._currentPnr = current.pnrs?.[0] || '';
 
+<<<<<<< Updated upstream
   document.getElementById('bp-airline').textContent = current.airline;
   document.getElementById('bp-origin').textContent = current.origin;
   document.getElementById('bp-origin-city').textContent = `${AIRPORTS[current.origin]?.name || current.origin} • ${current.terminal}`;
@@ -115,3 +116,34 @@ async function cancelUserTrip(idx) {
     showToast(err.message || 'Could not cancel booking', 'error');
   }
 }
+=======
+    async function cancelUserTrip(idx) {
+      const trip = USER_TRIPS[idx];
+      if (!trip) return;
+
+      if (trip.journeyRef && typeof api === 'function') {
+        try {
+          await api(`/api/trips/${encodeURIComponent(trip.journeyRef)}/cancel`, {
+            method: 'POST',
+            body: { journeyRef: trip.journeyRef }
+          });
+          const fresh = await api('/api/trips');
+          if (fresh && Array.isArray(fresh.trips)) {
+            USER_TRIPS = fresh.trips;
+          } else {
+            USER_TRIPS[idx].status = 'Cancelled';
+          }
+          renderMyTrips();
+          showToast(`Booking cancelled; refund status active under ${trip.journeyRef}`, 'info');
+          return;
+        } catch (err) {
+          showToast(err?.message || 'Failed to cancel booking on server', 'error');
+          return;
+        }
+      }
+
+      USER_TRIPS[idx].status = 'Cancelled';
+      renderMyTrips();
+      showToast(`Booking cancelled; refund status active under ${trip.journeyRef}`, 'info');
+    }
+>>>>>>> Stashed changes
