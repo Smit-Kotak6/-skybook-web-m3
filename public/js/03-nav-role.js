@@ -1,7 +1,8 @@
-// 3. NAVIGATION & ROLE SWITCHING
+    // 3. NAVIGATION & ROLE SWITCHING
     function switchTab(tab) {
       ['search', 'trips', 'calendar', 'admin'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add('hidden');
+        const viewEl = document.getElementById(`view-${t}`);
+        if (viewEl) viewEl.classList.add('hidden');
         const navBtn = document.getElementById(`nav-${t}`);
         if (navBtn) {
           navBtn.classList.remove('bg-midnight', 'text-white');
@@ -9,7 +10,8 @@
         }
       });
 
-      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      const targetView = document.getElementById(`view-${tab}`);
+      if (targetView) targetView.classList.remove('hidden');
       const activeBtn = document.getElementById(`nav-${tab}`);
       if (activeBtn) {
         activeBtn.classList.add('bg-midnight', 'text-white');
@@ -18,9 +20,15 @@
       if (window.lucide && typeof window.lucide.createIcons === 'function') { window.lucide.createIcons(); }
     }
 
-    function setRole(role) {
+    async function setRole(role) {
       const passBtn = document.getElementById('role-passenger-btn');
       const adminBtn = document.getElementById('role-admin-btn');
+      try {
+        if (typeof api === 'function') {
+          await api('/api/auth/switch', { method: 'POST', body: { role } });
+        }
+      } catch (e) {}
+
       if (role === 'admin') {
         adminBtn.classList.add('bg-midnight', 'text-white');
         adminBtn.classList.remove('text-slate-500');
@@ -38,6 +46,15 @@
       }
     }
 
-    function openAuthModal() {
+    async function openAuthModal() {
+      try {
+        if (typeof api === 'function') {
+          const me = await api('/api/auth/me');
+          if (me && me.user) {
+            showToast(`Signed in as ${me.user.name} (${me.user.role})`, 'success');
+            return;
+          }
+        }
+      } catch (e) {}
       showToast('Signed in as Aarav Rao (Passenger & Airline Ops RBAC)', 'success');
     }

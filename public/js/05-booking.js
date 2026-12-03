@@ -1,14 +1,37 @@
-// 5. WIDE 124-SEAT COMMERCIAL AIRLINER CABIN MAP & 10-MIN HOLD
-    function openSeatSelectionModal(flightId) {
+    // 5. WIDE 124-SEAT COMMERCIAL AIRLINER CABIN MAP & 10-MIN HOLD
+    let activeHoldId = null;
+
+    async function openSeatSelectionModal(flightId) {
       const origin = selectedOriginCode;
       const dest = selectedDestCode;
       const cabin = document.getElementById('search-cabin').value;
       const pax = parseInt(document.getElementById('search-pax').value, 10);
       const corridorMultiplier = (origin === 'DXB' || dest === 'DXB') ? 2.15 : 1;
 
-      const baseFlight = FLIGHTS_DB.find(f => f.id === flightId);
+      const baseFlight = FLIGHTS_DB.find(f => f.id === flightId) || {
+        id: flightId,
+        type: 'direct',
+        airline: 'Vistara Atelier',
+        code: 'UK-945',
+        terminal: 'T3',
+        gate: 'A14',
+        baseFare: 4900,
+        occupiedSeats: []
+      };
+
+      let occupiedSeats = [...(baseFlight.occupiedSeats || [])];
+      try {
+        if (typeof api === 'function') {
+          const seatData = await api(`/api/flights/${encodeURIComponent(flightId)}/seats?cabin=${encodeURIComponent(cabin)}`);
+          if (seatData && Array.isArray(seatData.occupiedSeats)) {
+            occupiedSeats = seatData.occupiedSeats;
+          }
+        }
+      } catch (e) {}
+
       activeFlightForBooking = {
         ...baseFlight,
+        occupiedSeats,
         displayOrigin: origin,
         displayDest: dest,
         cabin,
@@ -17,6 +40,7 @@
       };
 
       selectedSeats = [];
+      activeHoldId = null;
       document.getElementById('modal-flight-title').textContent = `${activeFlightForBooking.airline} (${activeFlightForBooking.code}) • ${origin} → ${dest}`;
       document.getElementById('modal-pax-required').textContent = pax;
 
@@ -145,12 +169,25 @@
       showToast('Selected best available seats across cabin', 'info');
     }
 
-    function simulateConcurrentConflict() {
+    async function simulateConcurrentConflict() {
       if (selectedSeats.length === 0) {
         seatUsTogether();
       }
       const contestedSeat = selectedSeats[0];
-      activeFlightForBooking.occupiedSeats.push(contestedSeat);
+      if (!contestedSeat) return;
+
+      try {
+        if (typeof api === 'function') {
+          await api('/api/dev/steal-seat', {
+            method: 'POST',
+            body: { flightId: activeFlightForBooking.id, seat: contestedSeat }
+          });
+        }
+      } catch (e) {}
+
+      if (!activeFlightForBooking.occupiedSeats.includes(contestedSeat)) {
+        activeFlightForBooking.occupiedSeats.push(contestedSeat);
+      }
       selectedSeats = selectedSeats.filter(s => s !== contestedSeat);
       renderFullFuselageSeatMap();
       updateCheckoutSummary();
@@ -200,9 +237,18 @@
       }, 1000);
     }
 
-    function releaseSeatHold(notify) {
+    async function releaseSeatHold(notify) {
       clearInterval(holdTimerInterval);
       document.getElementById('seat-hold-banner').classList.add('hidden');
+      if (activeHoldId && typeof api === 'function') {
+        try {
+          await api('/api/holds/release', {
+            method: 'POST',
+            body: { holdId: activeHoldId, reason: 'USER_RELEASED' }
+          });
+        } catch (e) {}
+      }
+      activeHoldId = null;
       closeBookingModal();
       if (notify) showToast('Seat hold released; inventory returned to live availability', 'info');
     }
@@ -216,14 +262,104 @@
       btn.classList.remove('border', 'border-slateBorder', 'text-slate-600');
     }
 
-    function simulatePaymentFailure() {
+    async function simulatePaymentFailure() {
+      try {
+        if (typeof api === 'function') {
+          await api('/api/payments/fail', {
+            method: 'POST',
+            body: { holdId: activeHoldId }
+          });
+        }
+      } catch (e) {}
       releaseSeatHold(false);
       showToast('Razorpay Test Payment Failed — Held seats automatically released', 'error');
     }
 
-    function completeRazorpayBooking() {
+    async function completeRazorpayBooking() {
       if (selectedSeats.length < activeFlightForBooking.pax) {
         seatUsTogether();
+      }
+
+      const includeExtra = Boolean(document.getElementById('toggle-total-journey-cost')?.checked);
+      let serverTrip = null;
+
+      try {
+        if (typeof api === 'function') {
+          const holdRes = await api('/api/holds', {
+            method: 'POST',
+            body: {
+              flightId: activeFlightForBooking.id,
+              seats: selectedSeats,
+              cabin: activeFlightForBooking.cabin,
+              pax: activeFlightForBooking.pax
+            }
+          });
+          activeHoldId = holdRes?.holdId || null;
+
+          const idempotencyKey = `idem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const orderRes = await api('/api/payments/order', {
+            method: 'POST',
+            body: {
+              holdId: activeHoldId,
+              flightId: activeFlightForBooking.id,
+              cabin: activeFlightForBooking.cabin,
+              pax: activeFlightForBooking.pax,
+              includeExtra,
+              idempotencyKey
+            }
+          });
+
+          const verifyRes = await api('/api/payments/verify', {
+            method: 'POST',
+            body: {
+              razorpay_order_id: orderRes.orderId,
+              razorpay_payment_id: `pay_test_${Date.now()}`,
+              razorpay_signature: 'test_valid_signature',
+              holdId: activeHoldId,
+              flightId: activeFlightForBooking.id,
+              cabin: activeFlightForBooking.cabin,
+              pax: activeFlightForBooking.pax,
+              includeExtra,
+              seats: selectedSeats,
+              idempotencyKey
+            }
+          });
+
+          if (verifyRes && verifyRes.trip) {
+            serverTrip = {
+              ...verifyRes.trip,
+              origin: verifyRes.trip.originCode || activeFlightForBooking.displayOrigin,
+              dest: verifyRes.trip.destCode || activeFlightForBooking.displayDest,
+              date: verifyRes.trip.travelDate || document.getElementById('search-date').value,
+              seats: Array.isArray(verifyRes.trip.seats)
+                ? verifyRes.trip.seats
+                : (() => {
+                    try { return JSON.parse(verifyRes.trip.seats); } catch { return [...selectedSeats]; }
+                  })(),
+              pnrs: Array.isArray(verifyRes.trip.pnrs)
+                ? verifyRes.trip.pnrs
+                : (verifyRes.trip.bookings || []).map(b => b.pnr)
+            };
+          }
+        }
+      } catch (err) {
+        if (err && err.status === 409) {
+          showToast('Seat conflict detected in DB (409). Refreshing seat availability...', 'error');
+          return;
+        }
+      }
+
+      if (serverTrip) {
+        USER_TRIPS.unshift(serverTrip);
+        document.getElementById('trips-badge').textContent = USER_TRIPS.length;
+        clearInterval(holdTimerInterval);
+        document.getElementById('seat-hold-banner').classList.add('hidden');
+        activeHoldId = null;
+        closeBookingModal();
+        if (typeof renderMyTrips === 'function') renderMyTrips();
+        switchTab('trips');
+        showToast(`Razorpay Signature Verified • PNR ${(serverTrip.pnrs || []).join(' & ')} Issued`, 'success');
+        return;
       }
 
       const isSplit = activeFlightForBooking.type === 'split';
@@ -248,7 +384,7 @@
       document.getElementById('trips-badge').textContent = USER_TRIPS.length;
 
       releaseSeatHold(false);
-      renderMyTrips();
+      if (typeof renderMyTrips === 'function') renderMyTrips();
       switchTab('trips');
       showToast(`Razorpay Signature Verified • PNR ${pnrs.join(' & ')} Issued`, 'success');
     }

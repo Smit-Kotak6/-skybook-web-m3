@@ -1,4 +1,4 @@
-// 4. FLIGHT SEARCH & SPLIT-TICKET ENGINE
+    // 4. FLIGHT SEARCH & SPLIT-TICKET ENGINE
     function toggleSplitMode(mode) {
       currentSplitMode = mode;
       const allBtn = document.getElementById('mode-all-btn');
@@ -32,8 +32,10 @@
         btn.classList.add('border-slateBorder', 'bg-porcelain', 'text-slate-700');
       });
       const active = document.getElementById(`time-${slot}`);
-      active.classList.add('border-midnight', 'bg-midnight', 'text-white');
-      active.classList.remove('border-slateBorder', 'bg-porcelain', 'text-slate-700');
+      if (active) {
+        active.classList.add('border-midnight', 'bg-midnight', 'text-white');
+        active.classList.remove('border-slateBorder', 'bg-porcelain', 'text-slate-700');
+      }
       runFlightSearch();
     }
 
@@ -44,34 +46,85 @@
         btn.classList.add('bg-iceSoft', 'text-slate-600');
       });
       const active = document.getElementById(`sort-${sortBy}`);
-      active.classList.add('bg-midnight', 'text-white');
-      active.classList.remove('bg-iceSoft', 'text-slate-600');
+      if (active) {
+        active.classList.add('bg-midnight', 'text-white');
+        active.classList.remove('bg-iceSoft', 'text-slate-600');
+      }
       runFlightSearch();
     }
 
     function resetFilters() {
-      document.querySelector('input[name="stopFilter"][value="all"]').checked = true;
+      const allRadio = document.querySelector('input[name="stopFilter"][value="all"]');
+      if (allRadio) allRadio.checked = true;
       document.querySelectorAll('.airline-checkbox').forEach(cb => cb.checked = true);
       updatePriceSlider(25000);
-      document.getElementById('price-range-slider').value = 25000;
+      const slider = document.getElementById('price-range-slider');
+      if (slider) slider.value = 25000;
       setTimeFilter('all');
       setSort('smart');
     }
 
-    function runFlightSearch() {
+    function normalizeApiFlight(f, fallbackOrigin, fallbackDest) {
+      const depDate = new Date(f.departureAt);
+      const arrDate = new Date(f.arrivalAt);
+      const depTime = f.depTime || (Number.isNaN(depDate.getTime()) ? '08:30' : depDate.toISOString().slice(11, 16));
+      const arrTime = f.arrTime || (Number.isNaN(arrDate.getTime()) ? '10:45' : arrDate.toISOString().slice(11, 16));
+      const hour = parseInt(depTime.split(':')[0] || '9', 10);
+      const slot = f.slot || (hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening');
+      const mins = Number(f.durationMins || 135);
+      const durationText = f.durationText || `${Math.floor(mins / 60)}h ${mins % 60}m`;
+
+      return {
+        ...f,
+        id: f.id,
+        type: f.stops > 0 ? 'split' : 'direct',
+        airline: f.airline,
+        code: f.flightNumber || f.code || 'SB-101',
+        aircraft: f.aircraft || 'Airbus A320neo',
+        depTime,
+        arrTime,
+        slot,
+        durationMins: mins,
+        durationText,
+        stops: Number(f.stops || 0),
+        baseFare: Number(f.economyFare || f.baseFare || 4900),
+        priceInsight: f.priceInsight || 'Low Fare vs 30-day avg',
+        baggage: f.baggage || '15 kg Check-in + 7 kg Cabin',
+        delayRisk: f.delayRisk || 'Low Delay Risk',
+        terminal: f.terminal || 'T3',
+        gate: f.gate || 'A14',
+        occupiedSeats: Array.isArray(f.occupiedSeats) ? f.occupiedSeats : [],
+        displayOrigin: f.originCode || fallbackOrigin,
+        displayDest: f.destCode || fallbackDest
+      };
+    }
+
+    async function runFlightSearch() {
       const origin = selectedOriginCode;
       const dest = selectedDestCode;
       const cabin = (document.getElementById('search-cabin')?.value || 'Economy');
       const pax = parseInt((document.getElementById('search-pax')?.value || '2'), 10);
+      const dateVal = document.getElementById('search-date')?.value || '';
 
       document.getElementById('results-route-title').textContent = `${AIRPORTS[origin].name} (${origin}) to ${AIRPORTS[dest].name} (${dest})`;
 
-      const stopFilter = document.querySelector('input[name="stopFilter"]:checked').value;
-      const checkedAirlines = Array.from(document.querySelectorAll('.airline-checkbox:checked')).map(cb => cb.value);
+      let sourceFlights = FLIGHTS_DB;
+      try {
+        if (typeof api === 'function') {
+          const qs = new URLSearchParams({ from: origin, to: dest });
+          if (dateVal) qs.set('date', dateVal);
+          const data = await api(`/api/flights?${qs.toString()}`);
+          if (data && Array.isArray(data.flights) && data.flights.length > 0) {
+            sourceFlights = data.flights.map(f => normalizeApiFlight(f, origin, dest));
+          }
+        }
+      } catch (e) {}
 
+      const stopFilter = document.querySelector('input[name="stopFilter"]:checked')?.value || 'all';
+      const checkedAirlines = Array.from(document.querySelectorAll('.airline-checkbox:checked')).map(cb => cb.value);
       const corridorMultiplier = (origin === 'DXB' || dest === 'DXB') ? 2.15 : 1;
 
-      let results = FLIGHTS_DB.map(f => ({
+      let results = sourceFlights.map(f => ({
         ...f,
         displayOrigin: origin,
         displayDest: dest,
@@ -81,7 +134,9 @@
       if (stopFilter === 'direct') results = results.filter(f => f.type === 'direct');
       if (stopFilter === 'split') results = results.filter(f => f.type === 'split');
 
-      results = results.filter(f => checkedAirlines.some(a => f.airline.includes(a)));
+      if (checkedAirlines.length > 0) {
+        results = results.filter(f => checkedAirlines.some(a => f.airline.includes(a)));
+      }
       results = results.filter(f => f.effectiveFare <= maxPriceFilter);
 
       if (currentTimeFilter !== 'all') {
@@ -124,9 +179,9 @@
           <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex flex-wrap items-center gap-2.5">
               <span class="font-semibold ${isTight ? 'text-rose-700 bg-rose-50 border border-rose-200' : 'text-skyAccent bg-iceTint border border-sky-200'} px-2.5 py-0.5 rounded-full">
-                ${f.riskRating}
+                ${f.riskRating || 'Safe Buffer'}
               </span>
-              <span class="text-slate-600">${f.layoverText}</span>
+              <span class="text-slate-600">${f.layoverText || '1-stop connection'}</span>
             </div>
             <span class="font-mono text-[11px] text-slate-500">${f.baggage}</span>
           </div>
@@ -169,7 +224,7 @@
                   <div class="relative my-2 flex items-center">
                     <div class="w-full border-t border-slate-300"></div>
                     <span class="px-2.5 bg-white text-[11px] font-mono ${isSplit ? 'text-skyAccent font-semibold' : 'text-slate-600'}">
-                      ${isSplit ? `1 Stop (${f.via})` : 'Non-Stop'}
+                      ${isSplit ? `1 Stop (${f.viaAirport || f.via || 'HUB'})` : 'Non-Stop'}
                     </span>
                   </div>
                   <div class="text-[11px] text-slate-400">${cabin} • ${f.delayRisk}</div>
