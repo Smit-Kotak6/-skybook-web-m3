@@ -113,7 +113,13 @@ function buildSeedDataset() {
 
         const hhmm = fmtHHMM(depMinsIst);
         const hero = routeKey === 'DEL-BOM' ? heroDelBom[hhmm] : null;
-        const id = hero ? hero.id : `FL-${flightSeq++}`;
+
+        let nextSeqId;
+        do {
+          nextSeqId = `FL-${flightSeq++}`;
+        } while (nextSeqId === 'FL-101' || nextSeqId === 'FL-102' || nextSeqId === 'FL-103');
+
+        const id = hero && dateStr === '2026-12-14' ? hero.id : nextSeqId;
         const flightNo = hero ? hero.code : `${airline.code}-${100 + Math.floor(rand() * 890)}`;
         const durationMins = hero ? hero.durationMins : baseDur + Math.floor((rand() - 0.5) * 20);
         const arrMinsIst = depMinsIst + durationMins;
