@@ -1,12 +1,179 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  role          String         @default("passenger") // "passenger" | "admin"
+  sessions      Session[]
+  bookings      Booking[]
+  trips         Trip[]
+  alerts        FareAlert[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model Airport {
+  code            String   @id
+  name            String
+  city            String
+  country         String
+  terminal        String   @default("T1")
+  originFlights   Flight[] @relation("OriginAirport")
+  destFlights     Flight[] @relation("DestAirport")
+}
+
+model Flight {
+  id            String     @id @default(cuid())
+  flightNumber  String
+  airline       String
+  aircraft      String
+  originCode    String
+  destCode      String
+  origin        Airport    @relation("OriginAirport", fields: [originCode], references: [code])
+  dest          Airport    @relation("DestAirport", fields: [destCode], references: [code])
+  departureAt   DateTime
+  arrivalAt     DateTime
+  durationMins  Int
+  stops         Int        @default(0)
+  viaAirport    String?
+  transferType  String?
+  layoverText   String?
+  riskRating    String?
+  baggage       String     @default("15 kg Check-in + 7 kg Cabin")
+  delayRisk     String     @default("Low Delay Risk")
+  terminal      String     @default("T3")
+  gate          String     @default("A14")
+  economyFare   Int
+  businessFare  Int
+  capacity      Int        @default(124)
+  status        String     @default("Scheduled") // "Scheduled" | "Cancelled"
+  occupiedSeats String     @default("[]") // JSON array string e.g. ["1A","12A"]
+  seatHolds     SeatHold[]
+  bookings      Booking[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model SeatHold {
+  id         String   @id @default(cuid())
+  flightId   String
+  flight     Flight   @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  userId     String?
+  cabin      String   @default("Economy")
+  pax        Int      @default(1)
+  seats      String   // JSON array string of seat codes e.g. ["12A","12B"]
+  status     String   @default("ACTIVE") // "ACTIVE" | "CONVERTED" | "RELEASED" | "EXPIRED"
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+}
+
+model Booking {
+  id             String    @id @default(cuid())
+  pnr            String    @unique
+  journeyRef     String
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flightId       String
+  flight         Flight    @relation(fields: [flightId], references: [id])
+  tripId         String?
+  trip           Trip?     @relation(fields: [tripId], references: [id])
+  cabin          String    @default("Economy")
+  seats          String    // JSON array string
+  baseAmount     Int
+  taxAmount      Int
+  totalAmount    Int
+  idempotencyKey String?   @unique
+  orderId        String?
+  paymentId      String?
+  status         String    @default("CONFIRMED") // "CONFIRMED" | "CANCELLED"
+  boarded        Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Trip {
+  id           String    @id @default(cuid())
+  journeyRef   String    @unique
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isSplit      Boolean   @default(false)
+  airline      String
+  flightNo     String
+  originCode   String
+  destCode     String
+  travelDate   String
+  depTime      String
+  arrTime      String
+  seats        String    // JSON array string
+  cabin        String    @default("Economy")
+  status       String    @default("Confirmed") // "Confirmed" | "Cancelled"
+  checkedIn    Boolean   @default(false)
+  terminal     String    @default("T3")
+  gate         String    @default("A14")
+  totalPaid    Int
+  bookings     Booking[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model FareCalendar {
+  id         String   @id @default(cuid())
+  originCode String
+  destCode   String
+  cabin      String   @default("Economy")
+  date       String   // YYYY-MM-DD
+  fare       Int
+  isLow      Boolean  @default(false)
+
+  @@unique([originCode, destCode, cabin, date])
+}
+
+model FareAlert {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originCode String
+  destCode   String
+  targetDate String?
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model RebookOffer {
+  id              String   @id @default(cuid())
+  journeyRef      String
+  userId          String
+  oldFlightId     String
+  newFlightId     String?
+  priceDifference Int      @default(0)
+  status          String   @default("PENDING") // "PENDING" | "ACCEPTED" | "DECLINED"
+  createdAt       DateTime @default(now())
 }
