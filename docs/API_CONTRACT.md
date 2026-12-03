@@ -1,0 +1,23 @@
+﻿# SkyBook API Contract (WEB-M3)
+All JSON. Signed-in user comes from sb_session cookie. Errors: {error: "CODE"} with status 400/401/403/409.
+- POST /api/auth/login (A, public): {email, password} -> {user}
+- POST /api/auth/switch (A, DEMO_MODE): {role} or {email} -> {user}
+- GET /api/auth/me, POST /api/auth/logout (A, any): -> {user} | 401
+- GET /api/flights?from&to&date (A, public): -> {flights: [Flight]}
+- GET /api/flights/[id]/seats?cabin (A, public): -> {occupiedSeats: [...], serverTime}
+- POST /api/holds (A, passenger): {flightId, seats, cabin, pax} -> {holdId, expiresAt, serverTime} | 409
+- POST /api/holds/release (A, passenger): {holdId, reason} -> {ok: true}
+- POST /api/dev/steal-seat (A, DEMO_MODE): {flightId, seat} -> {ok: true}
+- POST /api/payments/order (A, passenger): {holdId, flightId, cabin, pax, includeExtra, idempotencyKey} -> {orderId, amount, keyId, total}
+- POST /api/payments/verify (A, passenger): {razorpay_order_id, razorpay_payment_id, razorpay_signature} -> {trip} | 400
+- POST /api/payments/fail (A, passenger): {orderId} -> {ok: true}
+- GET /api/tickets/[pnr] (A, owner/admin): -> application/pdf
+- GET /api/trips (B, passenger): -> {trips: [Trip]}
+- POST /api/trips/[ref]/cancel (B, owner): -> {trip}
+- POST /api/trips/[ref]/checkin (B, owner): -> {trip, bpToken}
+- GET /api/fares/calendar?from&to&cabin&month (B, public): -> {days: [{date, fare}]}
+- POST /api/alerts, GET /api/notifications (B, passenger): {from, to, date} -> {ok}; -> {notifications: [...]}
+- GET /api/admin/overview (B, admin): -> {flights, manifest, kpis}
+- GET /api/admin/flights/[id]/impact, POST .../cancel (B, admin)
+- POST /api/admin/flights, POST /api/admin/scan, GET /api/admin/analytics (B, admin)
+- GET /api/rebook/[offerId]/options, POST .../accept, .../decline (B, owner)

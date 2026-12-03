@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYBOOK | Precision Aviation & Seamless Journeys (WEB-M3)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Editorial & Aviation Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            porcelain: '#F8FAFC',
+            iceTint: '#EFF6FF',
+            iceSoft: '#F1F5F9',
+            midnight: '#0F172A',
+            skyAccent: '#0284C7',
+            warmGold: '#B45309',
+            slateBorder: '#E2E8F0'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    @keyframes subtleWingDrift {
+      0% { transform: scale(1.02) translate(0px, 0px); }
+      50% { transform: scale(1.06) translate(-10px, -4px); }
+      100% { transform: scale(1.02) translate(0px, 0px); }
+    }
+
+    .hero-wing-motion {
+      animation: subtleWingDrift 28s ease-in-out infinite;
+    }
+
+    /* Perforated Boarding Pass Cutouts */
+    .ticket-perforation {
+      position: relative;
+      border-top: 1.5px dashed #CBD5E1;
+    }
+    .ticket-perforation::before,
+    .ticket-perforation::after {
+      content: '';
+      position: absolute;
+      top: -12px;
+      width: 24px;
+      height: 24px;
+      background-color: #F1F5F9;
+      border-radius: 9999px;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .ticket-perforation::before { left: -12px; }
+    .ticket-perforation::after { right: -12px; }
+
+    /* Airplane Cabin White Fuselage Styling */
+    .cabin-fuselage {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 50%, #FFFFFF 100%);
+      box-shadow:
+        inset 12px 0 24px -12px rgba(148, 163, 184, 0.22),
+        inset -12px 0 24px -12px rgba(148, 163, 184, 0.22),
+        0 10px 30px -10px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F8FAFC; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Print E-Ticket Helper */
+    @media print {
+      body * { visibility: hidden; }
+      #boarding-pass-printable, #boarding-pass-printable * { visibility: visible; }
+      #boarding-pass-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-200/60 selection:text-midnight">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR (CLEAN EDITORIAL + MANDATORY WEB-M3 BADGE)         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slateBorder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Left: Brand Wordmark + WEB-M3 Badge -->
+      <div class="flex items-center gap-3.5">
+        <button onclick="switchTab('search')" class="flex items-center gap-2.5 text-left focus:outline-none group">
+          <div class="w-8 h-8 rounded-full bg-midnight text-white flex items-center justify-center transition-colors group-hover:bg-skyAccent">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+          </div>
+          <span class="font-serif text-2xl tracking-[0.22em] font-medium text-midnight leading-none">SKYBOOK</span>
+        </button>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-midnight text-white tracking-wider">
+          WEB-M3
+        </span>
+      </div>
+
+      <!-- Center: Clean Text Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5">
+        <button id="nav-search" onclick="switchTab('search')" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium transition-all bg-midnight text-white">
+          Book Flights
+        </button>
+        <button id="nav-trips" onclick="switchTab('trips')" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 hover:text-midnight hover:bg-iceSoft transition-all inline-flex items-center gap-1.5">
+          <span>My Trips</span>
+          <span id="trips-badge" class="px-1.5 py-0.2 text-[11px] font-mono rounded-full bg-iceTint text-skyAccent border border-sky-200">2</span>
+        </button>
+        <button id="nav-calendar" onclick="switchTab('calendar')" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 hover:text-midnight hover:bg-iceSoft transition-all">
+          30-Day Fare Calendar
+        </button>
+        <button id="nav-admin" onclick="switchTab('admin')" class="nav-pill px-4 py-1.5 rounded-full text-sm font-medium text-slate-600 hover:text-midnight hover:bg-iceSoft transition-all">
+          Airline Admin
+        </button>
+      </nav>
+
+      <!-- Right: Passenger / Airline Ops Role Switcher & User Profile -->
+      <div class="flex items-center gap-3">
+        <div class="hidden sm:flex items-center bg-iceSoft rounded-full p-0.5 border border-slateBorder">
+          <button id="role-passenger-btn" onclick="setRole('passenger')" class="px-3 py-1 rounded-full text-xs font-semibold bg-white text-midnight shadow-2xs transition-all">
+            Passenger
+          </button>
+          <button id="role-admin-btn" onclick="setRole('admin')" class="px-3 py-1 rounded-full text-xs font-semibold text-slate-500 hover:text-midnight transition-all">
+            Airline Ops
+          </button>
+        </div>
+        <button onclick="openAuthModal()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white hover:bg-iceSoft border border-slateBorder text-xs font-medium text-midnight transition-all">
+          <span class="w-6 h-6 rounded-full bg-iceTint text-skyAccent border border-sky-200 flex items-center justify-center font-mono text-[11px] font-semibold">AR</span>
+          <span class="hidden lg:inline">Aarav Rao</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Strip -->
+    <div class="flex md:hidden items-center justify-around border-t border-slateBorder bg-white py-2 px-2 text-xs font-medium text-slate-600">
+      <button onclick="switchTab('search')" class="hover:text-midnight">Book Flights</button>
+      <button onclick="switchTab('trips')" class="hover:text-midnight">My Trips</button>
+      <button onclick="switchTab('calendar')" class="hover:text-midnight">Fare Calendar</button>
+      <button onclick="switchTab('admin')" class="hover:text-midnight">Airline Admin</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- STICKY 10-MINUTE SEAT HOLD COUNTDOWN BANNER                           -->
+  <!-- ===================================================================== -->
+  <div id="seat-hold-banner" class="hidden sticky top-16 z-30 bg-midnight text-white border-b border-slate-800 px-4 py-2.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+        <span class="font-medium">Database Transactional Seat Hold Active:</span>
+        <span id="hold-flight-summary" class="text-slate-300 font-mono text-xs">DEL → BOM</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="font-mono text-xs bg-white/10 px-3 py-1 rounded-full text-sky-200 font-semibold">
+          Seats held for <span id="hold-timer-display">09:59</span>
+        </span>
+        <button onclick="releaseSeatHold(true)" class="text-xs text-slate-300 hover:text-white underline">
+          Release Lock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: PASSENGER FLIGHT SEARCH, CURATED CORRIDORS & RESULTS          -->
+  <!-- ===================================================================== -->
+  <main id="view-search" class="flex-1">
+    <!-- Panoramic Golden-Hour Aircraft Wing & Clouds Hero -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div class="relative h-[400px] sm:h-[440px] w-full overflow-hidden rounded-[2rem] shadow-md border border-slateBorder">
+        <img
+          src="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=2000&q=85"
+          onerror="this.src='https://placehold.co/1920x800/0f172a/f8fafc?text=SKYBOOK+PRECISION+AVIATION'"
+          alt="Aircraft wing above golden hour sunset clouds"
+          class="absolute inset-0 w-full h-full object-cover object-center hero-wing-motion"
+        />
+        <div class="absolute inset-0 bg-gradient-to-r from-midnight/75 via-midnight/35 to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-midnight/65 via-transparent to-midnight/15"></div>
+
+        <!-- Clean Human-Crafted Typography (Zero floating emoji badges) -->
+        <div class="relative z-10 h-full flex flex-col justify-center px-7 sm:px-14 pb-16 max-w-3xl">
+          <p class="text-[11px] uppercase tracking-[0.26em] text-amber-200/90 font-medium mb-3">
+            Direct & Split-Ticket Aviation Platform
+          </p>
+          <h1 class="font-serif text-4xl sm:text-6xl font-light text-white tracking-[0.12em] leading-[1.05]">
+            SKYBOOK
+            <span class="block font-normal italic tracking-[0.02em] text-2xl sm:text-4xl text-slate-100 mt-2">
+              Precision Aviation & Seamless Journeys
+            </span>
+          </h1>
+          <p class="mt-4 text-sm sm:text-base text-slate-200/90 font-light leading-relaxed max-w-xl">
+            Compare non-stop flights and multi-carrier split connections with transparent baggage rules, uniform cabin seat pricing, and instant QR boarding passes.
+          </p>
+        </div>
+      </div>
+
+      <!-- Overlapping Crisp White Glass Search Card -->
+      <div class="max-w-6xl mx-auto px-2 sm:px-6 -mt-20 relative z-20">
+        <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-xl border border-slateBorder p-5 sm:p-7">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+            <!-- Origin with Autocomplete Search -->
+            <div class="md:col-span-3 relative">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">From (Origin)</label>
+              <div class="relative">
+                <input
+                  id="origin-input"
+                  type="text"
+                  value="Delhi (DEL) — Indira Gandhi Intl"
+                  onfocus="openAirportDropdown('origin')"
+                  oninput="filterAirportDropdown('origin', this.value)"
+                  autocomplete="off"
+                  class="w-full bg-porcelain hover:bg-white border border-slateBorder rounded-2xl px-4 py-3 pr-11 text-sm font-semibold text-midnight focus:outline-none focus:ring-2 focus:ring-skyAccent/30 focus:border-skyAccent transition-all"
+                />
+                <span id="origin-code-tag" class="absolute right-3.5 top-3.5 font-mono text-xs font-bold text-skyAccent">DEL</span>
+                <div id="origin-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slateBorder z-30 max-h-56 overflow-y-auto py-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Swap Button -->
+            <div class="md:col-span-1 flex justify-center pb-1">
+              <button onclick="swapAirports()" title="Swap Origin & Destination" class="w-10 h-10 rounded-full bg-iceSoft hover:bg-midnight hover:text-white border border-slateBorder flex items-center justify-center text-midnight transition-all active:scale-95">
+                <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Destination with Autocomplete Search -->
+            <div class="md:col-span-3 relative">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">To (Destination)</label>
+              <div class="relative">
+                <input
+                  id="dest-input"
+                  type="text"
+                  value="Mumbai (BOM) — Chhatrapati Shivaji"
+                  onfocus="openAirportDropdown('dest')"
+                  oninput="filterAirportDropdown('dest', this.value)"
+                  autocomplete="off"
+                  class="w-full bg-porcelain hover:bg-white border border-slateBorder rounded-2xl px-4 py-3 pr-11 text-sm font-semibold text-midnight focus:outline-none focus:ring-2 focus:ring-skyAccent/30 focus:border-skyAccent transition-all"
+                />
+                <span id="dest-code-tag" class="absolute right-3.5 top-3.5 font-mono text-xs font-bold text-midnight">BOM</span>
+                <div id="dest-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-xl border border-slateBorder z-30 max-h-56 overflow-y-auto py-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Departure Date -->
+            <div class="md:col-span-2">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Departure Date</label>
+              <input id="search-date" type="date" value="2026-12-14" onchange="runFlightSearch()" class="w-full bg-porcelain hover:bg-white border border-slateBorder rounded-2xl px-3.5 py-2.5 text-sm font-medium text-midnight focus:outline-none focus:ring-2 focus:ring-skyAccent/30" />
+            </div>
+
+            <!-- Guests & Cabin -->
+            <div class="md:col-span-3 grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Guests</label>
+                <select id="search-pax" onchange="runFlightSearch()" class="w-full bg-porcelain border border-slateBorder rounded-2xl px-3 py-3 text-sm font-medium text-midnight">
+                  <option value="1">1 Adult</option>
+                  <option value="2" selected>2 Adults</option>
+                  <option value="3">3 Adults</option>
+                  <option value="4">4 Adults</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Cabin</label>
+                <select id="search-cabin" onchange="runFlightSearch()" class="w-full bg-porcelain border border-slateBorder rounded-2xl px-3 py-3 text-sm font-medium text-midnight">
+                  <option value="Economy" selected>Economy</option>
+                  <option value="Business">Business</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Search Action Row -->
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span>Uniform cabin pricing (₹0 seat fees)</span>
+              <span class="hidden sm:inline">•</span>
+              <button onclick="switchTab('calendar')" class="text-skyAccent hover:underline font-medium">
+                Compare 30-day lowest fares →
+              </button>
+            </div>
+            <button onclick="runFlightSearch()" class="w-full sm:w-auto px-7 py-3 rounded-full bg-midnight hover:bg-skyAccent text-white font-semibold text-sm shadow-sm transition-all inline-flex items-center justify-center gap-2 cursor-pointer">
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span>Search Precision Fares</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Curated Flight Corridors Photo Strip (3 Clean Editorial Cards) -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 mt-12">
+      <div class="flex items-center justify-between mb-5">
+        <p class="text-xs uppercase tracking-[0.22em] text-slate-500 font-semibold">Curated Aviation Corridors</p>
+        <span class="text-xs text-slate-400">Select a corridor to load instant schedules</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <button onclick="quickRoute('DEL','BOM')" class="group relative h-44 rounded-3xl overflow-hidden border border-slateBorder shadow-2xs text-left focus:outline-none">
+          <img
+            src="https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=900&q=80"
+            onerror="this.src='https://placehold.co/800x400/1e293b/f8fafc?text=DEL+to+BOM'"
+            alt="Mumbai skyline aerial"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/25 to-transparent"></div>
+          <div class="relative z-10 h-full p-5 flex flex-col justify-end text-white">
+            <div class="text-xs text-slate-300">Non-Stop Express</div>
+            <div class="font-mono text-sm font-semibold mt-0.5">DEL → BOM <span class="text-slate-300 font-normal">| Starts at ₹4,480</span></div>
+          </div>
+        </button>
+
+        <button onclick="quickRoute('BLR','DXB')" class="group relative h-44 rounded-3xl overflow-hidden border border-slateBorder shadow-2xs text-left focus:outline-none">
+          <img
+            src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80"
+            onerror="this.src='https://placehold.co/800x400/1e293b/f8fafc?text=BLR+to+DXB'"
+            alt="Dubai skyline aerial"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/25 to-transparent"></div>
+          <div class="relative z-10 h-full p-5 flex flex-col justify-end text-white">
+            <div class="text-xs text-slate-300">International Direct & Multi-Hop</div>
+            <div class="font-mono text-sm font-semibold mt-0.5">BLR → DXB <span class="text-slate-300 font-normal">| Starts at ₹10,500</span></div>
+          </div>
+        </button>
+
+        <button onclick="quickRoute('DEL','GOI')" class="group relative h-44 rounded-3xl overflow-hidden border border-slateBorder shadow-2xs text-left focus:outline-none">
+          <img
+            src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=900&q=80"
+            onerror="this.src='https://placehold.co/800x400/1e293b/f8fafc?text=DEL+to+GOI'"
+            alt="Goa coastline aerial"
+            class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/25 to-transparent"></div>
+          <div class="relative z-10 h-full p-5 flex flex-col justify-end text-white">
+            <div class="text-xs text-slate-300">Smart Split-Ticket Saver</div>
+            <div class="font-mono text-sm font-semibold mt-0.5">DEL → GOI <span class="text-slate-300 font-normal">| Starts at ₹3,890</span></div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- RESULTS WORKSPACE: LEFT FILTERS + RIGHT CLEAN TYPOGRAPHIC CARDS     -->
+    <!-- =================================================================== -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-slateBorder">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Available Schedules & Connections</span>
+          <div class="flex flex-wrap items-center gap-3 mt-1">
+            <h2 id="results-route-title" class="font-serif text-3xl sm:text-4xl font-normal text-midnight">
+              Delhi (DEL) to Mumbai (BOM)
+            </h2>
+            <span id="route-price-insight-text" class="text-xs font-medium text-emerald-700 bg-emerald-50/90 border border-emerald-200/80 px-3 py-1 rounded-full">
+              Prices are Low vs 30-day avg
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="triggerPriceAlert()" class="px-4 py-2 rounded-full bg-white hover:bg-iceTint border border-slateBorder text-xs font-semibold text-midnight transition-all">
+            Track Fare Alert
+          </button>
+
+          <div class="bg-iceSoft p-1 rounded-full border border-slateBorder flex items-center">
+            <button id="mode-all-btn" onclick="toggleSplitMode('all')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-midnight shadow-2xs">
+              All Combinations
+            </button>
+            <button id="mode-advisor-btn" onclick="toggleSplitMode('advisor')" class="px-4 py-1.5 rounded-full text-xs font-semibold transition-all text-slate-600 hover:text-midnight">
+              Smart & Safe Advisor
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
+        <aside class="lg:col-span-3 space-y-6">
+          <div class="bg-white rounded-3xl p-6 border border-slateBorder shadow-2xs space-y-6">
+            <div class="flex items-center justify-between">
+              <h3 class="font-semibold text-xs uppercase tracking-wider text-midnight">Refine Search</h3>
+              <button onclick="resetFilters()" class="text-xs text-skyAccent hover:underline font-medium">Reset</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Journey Type</label>
+              <div class="space-y-2.5 text-sm text-slate-700">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="radio" name="stopFilter" value="all" checked onchange="runFlightSearch()" class="accent-midnight w-4 h-4">
+                  <span>All Direct & Split-Hops</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="radio" name="stopFilter" value="direct" onchange="runFlightSearch()" class="accent-midnight w-4 h-4">
+                  <span>Non-Stop Direct Only</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="radio" name="stopFilter" value="split" onchange="runFlightSearch()" class="accent-midnight w-4 h-4">
+                  <span>1-Stop Split-Ticket (2 Legs)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-semibold text-slate-500 uppercase tracking-wider">Max Fare</span>
+                <span id="price-slider-val" class="font-mono font-semibold text-midnight">₹25,000</span>
+              </div>
+              <input id="price-range-slider" type="range" min="3500" max="25000" step="500" value="25000" oninput="updatePriceSlider(this.value)" class="w-full accent-midnight cursor-pointer" />
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Carriers</label>
+              <div class="space-y-2.5 text-sm text-slate-700">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="flex items-center gap-2">
+                    <input type="checkbox" value="Vistara Atelier" checked onchange="runFlightSearch()" class="airline-checkbox accent-midnight rounded">
+                    <span>Vistara Atelier</span>
+                  </span>
+                  <span class="font-mono text-xs text-slate-400">UK</span>
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="flex items-center gap-2">
+                    <input type="checkbox" value="IndiGo Prime" checked onchange="runFlightSearch()" class="airline-checkbox accent-midnight rounded">
+                    <span>IndiGo Prime</span>
+                  </span>
+                  <span class="font-mono text-xs text-slate-400">6E</span>
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="flex items-center gap-2">
+                    <input type="checkbox" value="Air India Sovereign" checked onchange="runFlightSearch()" class="airline-checkbox accent-midnight rounded">
+                    <span>Air India Sovereign</span>
+                  </span>
+                  <span class="font-mono text-xs text-slate-400">AI</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Departure Window</label>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <button onclick="setTimeFilter('all')" id="time-all" class="time-btn px-3 py-2 rounded-xl border border-midnight bg-midnight text-white font-medium">Anytime</button>
+                <button onclick="setTimeFilter('morning')" id="time-morning" class="time-btn px-3 py-2 rounded-xl border border-slateBorder bg-porcelain text-slate-700 font-medium">Morning</button>
+                <button onclick="setTimeFilter('afternoon')" id="time-afternoon" class="time-btn px-3 py-2 rounded-xl border border-slateBorder bg-porcelain text-slate-700 font-medium">Afternoon</button>
+                <button onclick="setTimeFilter('evening')" id="time-evening" class="time-btn px-3 py-2 rounded-xl border border-slateBorder bg-porcelain text-slate-700 font-medium">Evening</button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-iceTint/70 border border-sky-200/70 text-xs text-slate-700 leading-relaxed">
+              <div class="font-semibold text-midnight mb-1">Split-Ticket Transfer Rule</div>
+              Same-airport connections simulate automatic through-baggage transfer. Different-airport transfers require baggage collection, ground transit & re-check.
+            </div>
+          </div>
+        </aside>
+
+        <div class="lg:col-span-9 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3.5 rounded-2xl border border-slateBorder">
+            <span id="flight-count-label" class="text-sm font-medium text-slate-600">5 curated itineraries found</span>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400 font-medium">Sort by:</span>
+              <button onclick="setSort('smart')" id="sort-smart" class="sort-pill px-3 py-1.5 rounded-full bg-midnight text-white font-semibold">Recommended</button>
+              <button onclick="setSort('cheapest')" id="sort-cheapest" class="sort-pill px-3 py-1.5 rounded-full bg-iceSoft text-slate-600 hover:text-midnight font-semibold">Cheapest</button>
+              <button onclick="setSort('fastest')" id="sort-fastest" class="sort-pill px-3 py-1.5 rounded-full bg-iceSoft text-slate-600 hover:text-midnight font-semibold">Fastest</button>
+              <button onclick="setSort('earliest')" id="sort-earliest" class="sort-pill px-3 py-1.5 rounded-full bg-iceSoft text-slate-600 hover:text-midnight font-semibold">Earliest</button>
+            </div>
+          </div>
+
+          <div id="flight-results-container" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: UPGRADED EXECUTIVE 30-DAY FARE CALENDAR MATRIX                -->
+  <!-- ===================================================================== -->
+  <section id="view-calendar" class="hidden flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slateBorder">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-skyAccent font-semibold">30-Day Fare Intelligence Matrix</span>
+        <h2 class="font-serif text-4xl text-midnight mt-1">Interactive 30-Day Fare Calendar</h2>
+        <p id="cal-route-subtitle" class="text-sm text-slate-500 mt-1">Lowest available fares for Delhi (DEL) → Mumbai (BOM) • Click any date to select</p>
+      </div>
+      <button onclick="switchTab('search')" class="px-5 py-2.5 rounded-full bg-midnight text-white text-xs font-semibold hover:bg-skyAccent transition-all w-fit">
+        ← Back to Flight Search
+      </button>
+    </div>
+
+    <div class="mt-8 bg-white rounded-3xl border border-slateBorder p-6 sm:p-8 shadow-2xs">
+      <div class="mb-8">
+        <div class="flex items-center justify-between text-xs mb-3">
+          <span class="font-semibold text-midnight">30-Day Fare Trend Strip (Hover bars to inspect daily lowest fare)</span>
+          <div class="flex items-center gap-4 text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-midnight inline-block"></span> Low vs Avg</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-300 inline-block"></span> Typical / Peak</span>
+          </div>
+        </div>
+        <div id="fare-bar-chart" class="h-24 flex items-end gap-1.5 pt-4 px-2 bg-porcelain rounded-2xl border border-slateBorder"></div>
+      </div>
+
+      <div class="grid grid-cols-7 gap-2.5 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 pb-3">
+        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+      </div>
+
+      <div id="executive-calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: MY TRIPS, WEB CHECK-IN & PERFORATED QR BOARDING PASS          -->
+  <!-- ===================================================================== -->
+  <section id="view-trips" class="hidden flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slateBorder">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-skyAccent font-semibold">Passenger Manifest & E-Tickets</span>
+        <h2 class="font-serif text-4xl text-midnight mt-1">My Trips & Digital Boarding Passes</h2>
+      </div>
+      <button onclick="switchTab('search')" class="px-5 py-2.5 rounded-full bg-midnight text-white text-xs font-semibold hover:bg-skyAccent transition-all w-fit">
+        + Book New Journey
+      </button>
+    </div>
+
+    <div id="my-trips-list" class="mt-8 space-y-6"></div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 4: AIRLINE ADMIN OPERATIONS, FLEET MANAGER & GATE QR SCANNER     -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="hidden flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slateBorder">
+      <div>
+        <span class="text-xs font-mono uppercase tracking-wider text-skyAccent font-semibold">RBAC Protected • Airline Operations Control</span>
+        <h2 class="font-serif text-4xl text-midnight mt-1">Fleet Capacity, Analytics & Gate Scanner</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button onclick="openNewFlightModal()" class="px-5 py-2.5 rounded-full bg-midnight hover:bg-skyAccent text-white text-xs font-semibold shadow-2xs transition-all">
+          + Schedule Flight from Fleet Template
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
+      <div class="bg-white rounded-3xl p-6 border border-slateBorder shadow-2xs">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Fleet Load Factor</div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-3xl font-bold font-mono text-midnight">84.6%</span>
+          <span class="text-xs font-semibold text-emerald-700">+4.2% vs last wk</span>
+        </div>
+        <div class="w-full bg-iceSoft h-2 rounded-full mt-4 overflow-hidden">
+          <div class="bg-midnight h-full rounded-full" style="width: 84.6%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 border border-slateBorder shadow-2xs">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Route Revenue (30d)</div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span class="text-3xl font-bold font-mono text-midnight">₹48.2L</span>
+          <span class="text-xs font-semibold text-skyAccent">DEL–BOM #1</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-3">Across 10 active corridors</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 border border-slateBorder shadow-2xs">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Scheduled</div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpi-active-flights" class="text-3xl font-bold font-mono text-midnight">4</span>
+          <span class="text-xs text-slate-500">aircraft active</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-3">A320neo & B787-9 Fleet</p>
+      </div>
+
+      <div class="bg-midnight text-white rounded-3xl p-6 shadow-sm">
+        <div class="text-xs font-semibold text-sky-300 uppercase tracking-wider">Gate A14 Boarding</div>
+        <div class="mt-3 flex items-baseline gap-2">
+          <span id="kpi-boarded-count" class="text-3xl font-bold font-mono">141 / 168</span>
+        </div>
+        <button onclick="simulateGateScan()" class="mt-3 w-full py-2 rounded-full bg-white text-midnight hover:bg-iceTint font-semibold text-xs transition-colors">
+          Scan Next QR Pass
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
+      <div class="lg:col-span-8 bg-white rounded-3xl border border-slateBorder shadow-2xs overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-semibold text-lg text-midnight">Flight Lifecycle & Cancellation Impact Simulator</h3>
+            <p class="text-xs text-slate-500">Inspect affected guests, split-ticket risk & trigger price-protected rebooking</p>
+          </div>
+          <span class="text-xs font-mono bg-iceSoft px-3 py-1 rounded-full border border-slateBorder text-slate-600">DB Lock: ENFORCED</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-porcelain text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slateBorder">
+                <th class="py-3.5 px-5">Flight & Fleet Template</th>
+                <th class="py-3.5 px-4">Corridor</th>
+                <th class="py-3.5 px-4">Load Factor</th>
+                <th class="py-3.5 px-4">Status</th>
+                <th class="py-3.5 px-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-flights-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-white rounded-3xl border border-slateBorder p-6 shadow-2xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-base text-midnight">Gate QR Manifest</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-iceTint text-skyAccent border border-sky-200">GATE A14</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">Scan passenger QR boarding passes to update Checked-In vs. Boarded manifests.</p>
+
+          <div class="rounded-2xl bg-midnight p-5 text-center text-white mb-5">
+            <div class="w-24 h-24 mx-auto border border-sky-400/60 rounded-2xl flex items-center justify-center relative">
+              <i data-lucide="qr-code" class="w-14 h-14 text-white/90"></i>
+              <div class="absolute inset-x-1 top-1/2 h-0.5 bg-sky-400 animate-pulse"></div>
+            </div>
+            <p id="scanner-status-text" class="mt-3 font-mono text-xs text-sky-200">Scanner ready for QR pass...</p>
+            <button onclick="simulateGateScan()" class="mt-3 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold transition-all">
+              Simulate QR Scan
+            </button>
+          </div>
+
+          <div id="gate-manifest-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: WIDE COMMERCIAL AIRLINER SEAT MAP & CHECKOUT (124 SEATS)     -->
+  <!-- ===================================================================== -->
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-midnight/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+    <div class="bg-white w-full max-w-7xl rounded-3xl shadow-2xl border border-slateBorder overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <div class="bg-white px-6 py-4 border-b border-slateBorder flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-skyAccent font-semibold">Commercial Cabin Seat Map & Verified Checkout</span>
+          <h3 id="modal-flight-title" class="font-serif text-2xl text-midnight">Vistara Atelier UK-945 • DEL → BOM</h3>
+        </div>
+        <button onclick="closeBookingModal()" class="w-9 h-9 rounded-full bg-iceSoft hover:bg-slate-200 flex items-center justify-center text-midnight">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 overflow-y-auto flex-1">
+        <div class="lg:col-span-8 p-5 sm:p-7 bg-porcelain border-b lg:border-b-0 lg:border-r border-slateBorder overflow-y-auto">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5 bg-white p-4 rounded-2xl border border-slateBorder">
+            <div>
+              <span class="text-xs font-semibold text-midnight block">Select <span id="modal-pax-required">2</span> Seat(s) • Uniform Cabin Pricing (₹0 Extra)</span>
+              <span class="text-[11px] text-slate-500">Full commercial layout: Rows 1–4 Business (2-2) • Rows 5–22 Economy (3-3)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="simulateConcurrentConflict()" class="px-3.5 py-2 rounded-full bg-iceSoft hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slateBorder text-xs font-medium transition-all" title="Test transactional DB seat locking">
+                Test Seat Conflict
+              </button>
+              <button onclick="seatUsTogether()" class="px-4 py-2 rounded-full bg-midnight hover:bg-skyAccent text-white text-xs font-semibold transition-all">
+                Seat Us Together
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs mb-6 text-slate-600">
+            <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-white border border-slate-300 inline-block"></span> Available</span>
+            <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-sky-500 inline-block"></span> Selected</span>
+            <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-slate-600 inline-block"></span> Booked</span>
+            <span class="flex items-center gap-2"><span class="w-4 h-4 rounded-md bg-amber-50 border border-amber-400 inline-block"></span> Emergency Exit</span>
+          </div>
+
+          <div class="relative max-w-2xl mx-auto">
+            <div class="hidden md:flex flex-col items-center justify-center absolute -left-14 top-1/2 -translate-y-1/2 text-[10px] font-mono tracking-widest text-slate-400 uppercase select-none">
+              <div class="w-10 h-44 bg-gradient-to-l from-slate-200/70 to-transparent rounded-l-3xl border-y border-l border-slate-200/80 flex items-center justify-center">
+                <span class="-rotate-90 whitespace-nowrap">PORT WING</span>
+              </div>
+            </div>
+            <div class="hidden md:flex flex-col items-center justify-center absolute -right-14 top-1/2 -translate-y-1/2 text-[10px] font-mono tracking-widest text-slate-400 uppercase select-none">
+              <div class="w-10 h-44 bg-gradient-to-r from-slate-200/70 to-transparent rounded-r-3xl border-y border-r border-slate-200/80 flex items-center justify-center">
+                <span class="rotate-90 whitespace-nowrap">STARBOARD WING</span>
+              </div>
+            </div>
+
+            <div class="cabin-fuselage rounded-t-[5.5rem] rounded-b-[2.5rem] border-2 border-slate-200/90 px-5 sm:px-10 py-7">
+              <div class="text-center pb-4 mb-5 border-b border-slate-200/80">
+                <div class="text-[10px] font-mono uppercase tracking-[0.28em] text-slate-400">Flight Deck & Forward Galley</div>
+              </div>
+
+              <div class="mb-6">
+                <div class="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-3 px-2">
+                  <span>Business Class (2–2)</span>
+                  <span>Rows 01 – 04</span>
+                </div>
+                <div id="seat-grid-business" class="space-y-2.5"></div>
+              </div>
+
+              <div class="my-6 py-3 px-4 rounded-2xl bg-iceSoft/80 border border-slateBorder flex items-center justify-between text-[11px] font-mono text-slate-500">
+                <span>← EXIT L2</span>
+                <span class="uppercase tracking-widest">Mid Galley & Lavatories</span>
+                <span>EXIT R2 →</span>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-slate-500 mb-3 px-2">
+                  <span>Economy Class (3–3)</span>
+                  <span>Rows 05 – 22</span>
+                </div>
+                <div id="seat-grid-economy" class="space-y-2"></div>
+              </div>
+
+              <div class="text-center pt-5 mt-6 border-t border-slate-200/80">
+                <span class="text-[10px] font-mono uppercase tracking-[0.28em] text-slate-400">Aft Galley & Tail Section</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 p-6 bg-white flex flex-col justify-between space-y-6">
+          <div class="space-y-5">
+            <div class="p-4 rounded-2xl bg-iceTint/60 border border-sky-200/80">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+                <span>Selected Seats</span>
+                <span class="font-mono text-skyAccent font-semibold">10-Min Lock Active</span>
+              </div>
+              <div id="selected-seats-display" class="font-mono text-base font-bold text-midnight">
+                None selected yet
+              </div>
+            </div>
+
+            <div id="modal-split-warning" class="hidden p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 leading-relaxed"></div>
+
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Fare & GST Breakdown</h4>
+                <label class="inline-flex items-center gap-1.5 text-xs text-skyAccent font-medium cursor-pointer">
+                  <input type="checkbox" id="toggle-total-journey-cost" onchange="updateCheckoutSummary()" class="accent-midnight rounded">
+                  <span>Include Transfer & Bag Est.</span>
+                </label>
+              </div>
+
+              <div class="space-y-2.5 text-sm border-b border-slate-100 pb-4">
+                <div class="flex justify-between text-slate-600">
+                  <span id="fare-base-label">Base Fare (2 Guests)</span>
+                  <span id="fare-base-amount" class="font-mono font-medium">₹9,800</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Taxes, UDF & GST (18%)</span>
+                  <span id="fare-tax-amount" class="font-mono font-medium">₹1,764</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Seat Selection (Uniform Pricing)</span>
+                  <span class="font-mono font-medium text-emerald-700">₹0</span>
+                </div>
+                <div id="extra-journey-cost-row" class="hidden flex justify-between text-slate-700 bg-iceSoft px-2.5 py-1.5 rounded-lg text-xs">
+                  <span>Est. Airport Transfer & Extra Bag</span>
+                  <span class="font-mono font-semibold">₹1,250</span>
+                </div>
+              </div>
+
+              <div class="flex items-baseline justify-between pt-3">
+                <span class="font-semibold text-midnight">Total Payable</span>
+                <span id="fare-total-amount" class="font-mono text-2xl font-bold text-midnight">₹11,564</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slateBorder bg-porcelain space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold font-mono text-midnight">RAZORPAY TEST MODE</span>
+                <span class="text-[11px] font-mono text-slate-500">SHA-256 Verified</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-xs">
+                <button type="button" onclick="selectPayMethod(this)" class="pay-method-btn py-2 px-2 rounded-xl border-2 border-midnight bg-white font-semibold text-midnight">UPI</button>
+                <button type="button" onclick="selectPayMethod(this)" class="pay-method-btn py-2 px-2 rounded-xl border border-slateBorder bg-white text-slate-600">Card</button>
+                <button type="button" onclick="selectPayMethod(this)" class="pay-method-btn py-2 px-2 rounded-xl border border-slateBorder bg-white text-slate-600">NetBanking</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button onclick="completeRazorpayBooking()" class="w-full py-3.5 px-6 rounded-full bg-midnight hover:bg-skyAccent text-white font-semibold text-sm shadow-sm transition-all cursor-pointer">
+              Verify & Pay with Razorpay Test
+            </button>
+            <button onclick="simulatePaymentFailure()" class="w-full py-1.5 text-xs text-slate-400 hover:text-rose-600 transition-colors">
+              Simulate Payment Failure (Auto-Release Seats)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: PERFORATED DIGITAL QR BOARDING PASS (CLOUD WATERMARK HEADER) -->
+  <!-- ===================================================================== -->
+  <div id="boarding-pass-modal" class="hidden fixed inset-0 z-50 bg-midnight/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div id="boarding-pass-printable" class="max-w-md w-full my-auto">
+      <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slateBorder">
+        <div class="relative h-32 bg-midnight text-white px-6 py-5 flex flex-col justify-between overflow-hidden">
+          <img
+            src="https://images.unsplash.com/photo-1506012787146-f92b2d7d6d96?auto=format&fit=crop&w=1000&q=80"
+            onerror="this.style.display='none'"
+            alt="Cloudscape header"
+            class="absolute inset-0 w-full h-full object-cover opacity-55"
+          />
+          <div class="absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/40 to-midnight/30"></div>
+          <div class="relative z-10 flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase tracking-[0.22em] text-amber-200">SKYBOOK • WEB-M3 BOARDING PASS</span>
+            <button onclick="closeBoardingPass()" class="w-7 h-7 rounded-full bg-black/30 hover:bg-black/50 flex items-center justify-center text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="relative z-10">
+            <h3 id="bp-airline" class="font-serif text-2xl text-white">Vistara Atelier</h3>
+          </div>
+        </div>
+
+        <div class="p-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <div id="bp-origin" class="font-mono text-3xl font-bold text-midnight">DEL</div>
+              <div id="bp-origin-city" class="text-xs text-slate-500">New Delhi • T3</div>
+            </div>
+            <div class="flex-1 px-4 text-center">
+              <div class="text-[11px] font-mono text-skyAccent font-semibold" id="bp-flight-no">UK-945</div>
+              <div class="border-t border-dashed border-slate-300 my-2"></div>
+              <div class="text-[11px] text-slate-400" id="bp-date">14 Dec 2026</div>
+            </div>
+            <div class="text-right">
+              <div id="bp-dest" class="font-mono text-3xl font-bold text-midnight">BOM</div>
+              <div id="bp-dest-city" class="text-xs text-slate-500">Mumbai • T2</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-3 mt-6 pt-5 border-t border-slate-100 text-xs">
+            <div>
+              <span class="text-slate-400 block uppercase text-[10px]">Passenger</span>
+              <span class="font-semibold text-midnight">Aarav Rao</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block uppercase text-[10px]">Terminal</span>
+              <span id="bp-terminal" class="font-mono font-bold text-midnight">T3</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block uppercase text-[10px]">Gate</span>
+              <span id="bp-gate" class="font-mono font-bold text-skyAccent">A14</span>
+            </div>
+            <div>
+              <span class="text-slate-400 block uppercase text-[10px]">Seat(s)</span>
+              <span id="bp-seats" class="font-mono font-bold text-midnight">12A, 12B</span>
+            </div>
+          </div>
+
+          <div class="mt-5 p-3.5 rounded-2xl bg-porcelain border border-slateBorder text-xs space-y-1.5">
+            <div class="font-semibold text-midnight">Smart Travel Assistant Timeline</div>
+            <div class="flex justify-between text-slate-600">
+              <span>Recommended Airport Arrival:</span>
+              <span class="font-mono font-semibold text-midnight">06:15 AM (T-2h 15m)</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Priority Gate Boarding:</span>
+              <span class="font-mono font-semibold text-skyAccent">07:50 AM • Gate A14</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ticket-perforation bg-porcelain px-6 py-5 flex items-center justify-between gap-4">
+          <div>
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Airline PNR</span>
+            <span id="bp-pnr" class="font-mono text-2xl font-bold tracking-widest text-midnight">SB84K9</span>
+            <button onclick="window.print()" class="mt-2 block px-3.5 py-1.5 rounded-full bg-midnight hover:bg-skyAccent text-white text-[11px] font-semibold transition-colors">
+              Download PDF E-Ticket
+            </button>
+          </div>
+          <div class="bg-white p-2.5 rounded-2xl border border-slateBorder">
+            <svg width="82" height="82" viewBox="0 0 84 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="84" height="84" rx="6" fill="white"/>
+              <rect x="8" y="8" width="22" height="22" rx="3" stroke="#0F172A" stroke-width="4"/>
+              <rect x="14" y="14" width="10" height="10" fill="#0F172A"/>
+              <rect x="54" y="8" width="22" height="22" rx="3" stroke="#0F172A" stroke-width="4"/>
+              <rect x="60" y="14" width="10" height="10" fill="#0F172A"/>
+              <rect x="8" y="54" width="22" height="22" rx="3" stroke="#0F172A" stroke-width="4"/>
+              <rect x="14" y="60" width="10" height="10" fill="#0F172A"/>
+              <rect x="36" y="10" width="6" height="6" fill="#0F172A"/>
+              <rect x="42" y="18" width="6" height="12" fill="#0F172A"/>
+              <rect x="36" y="36" width="12" height="12" rx="2" fill="#0284C7"/>
+              <rect x="10" y="38" width="14" height="6" fill="#0F172A"/>
+              <rect x="54" y="38" width="10" height="6" fill="#0F172A"/>
+              <rect x="68" y="42" width="8" height="14" fill="#0F172A"/>
+              <rect x="38" y="56" width="8" height="18" fill="#0F172A"/>
+              <rect x="52" y="60" width="12" height="6" fill="#0F172A"/>
+              <rect x="66" y="68" width="10" height="8" fill="#0F172A"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADMIN CANCELLATION IMPACT & PRICE-PROTECTED REBOOKING        -->
+  <!-- ===================================================================== -->
+  <div id="cancel-impact-modal" class="hidden fixed inset-0 z-50 bg-midnight/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slateBorder space-y-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-rose-700">Cancellation Impact Analysis</span>
+        <button onclick="closeCancelImpact()" class="w-8 h-8 rounded-full bg-iceSoft flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div>
+        <h3 id="impact-flight-title" class="font-serif text-2xl text-midnight">Cancel Flight UK-945 (DEL → BOM)?</h3>
+        <p class="text-xs text-slate-500 mt-1">Review passenger disruption, split-ticket connections at risk, and automated price-protection rules.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="p-3 rounded-2xl bg-porcelain border border-slateBorder">
+          <div class="font-mono text-xl font-bold text-midnight" id="impact-pax-count">142</div>
+          <div class="text-[11px] text-slate-500">Affected Guests</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-iceTint border border-sky-200">
+          <div class="font-mono text-xl font-bold text-skyAccent" id="impact-connections">19</div>
+          <div class="text-[11px] text-slate-600">Split-Hops at Risk</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200">
+          <div class="font-mono text-xl font-bold text-rose-700" id="impact-refund">₹6.9L</div>
+          <div class="text-[11px] text-rose-800">Refund Liability</div>
+        </div>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-porcelain border border-slateBorder text-xs text-slate-700 leading-relaxed">
+        <strong>Price-Protection Policy:</strong> Disrupted passengers receive free alternative flight selection capped at their original fare (or refunded the difference if the replacement costs less).
+      </div>
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button onclick="closeCancelImpact()" class="px-4 py-2.5 rounded-full border border-slateBorder text-xs font-semibold text-slate-600">Abort</button>
+        <button onclick="confirmAdminCancellation()" class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+          Confirm Cancellation & Notify Guests
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: SCHEDULE NEW FLIGHT FROM FLEET TEMPLATE (ADMIN)              -->
+  <!-- ===================================================================== -->
+  <div id="new-flight-modal" class="hidden fixed inset-0 z-50 bg-midnight/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slateBorder space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-2xl text-midnight">Schedule Flight from Template</h3>
+        <button onclick="document.getElementById('new-flight-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-iceSoft flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-500 uppercase mb-1">Carrier & Flight Code</label>
+          <input id="new-flight-code" type="text" value="Vistara Atelier • UK-981" class="w-full bg-porcelain border border-slateBorder rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-500 uppercase mb-1">Origin</label>
+            <select id="new-flight-origin" class="w-full bg-porcelain border border-slateBorder rounded-xl px-3 py-2.5 text-sm">
+              <option value="DEL">DEL</option><option value="BOM">BOM</option><option value="BLR">BLR</option><option value="GOI">GOI</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-500 uppercase mb-1">Destination</label>
+            <select id="new-flight-dest" class="w-full bg-porcelain border border-slateBorder rounded-xl px-3 py-2.5 text-sm">
+              <option value="BOM">BOM</option><option value="DEL">DEL</option><option value="GOI">GOI</option><option value="DXB">DXB</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-500 uppercase mb-1">Fleet Capacity Template</label>
+          <select id="new-flight-template" class="w-full bg-porcelain border border-slateBorder rounded-xl px-3 py-2.5 text-sm">
+            <option value="Airbus A320neo (124 Seats • 16J / 108Y)">Airbus A320neo (124 Seats • 16J / 108Y)</option>
+            <option value="Boeing 787-9 Dreamliner (256 Seats • 28J / 228Y)">Boeing 787-9 Dreamliner (256 Seats • 28J / 228Y)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-500 uppercase mb-1">Base Economy Fare (₹)</label>
+          <input id="new-flight-fare" type="number" value="4650" class="w-full bg-porcelain border border-slateBorder rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+        </div>
+      </div>
+      <button onclick="addNewAdminFlight()" class="w-full py-3 rounded-full bg-midnight hover:bg-skyAccent text-white font-semibold text-xs transition-all">
+        Generate Seat Map & Publish Flight
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NON-INTRUSIVE EDITORIAL TOAST NOTIFICATION                            -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white text-slate-500 py-8 px-6 mt-16 border-t border-slateBorder">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex items-center gap-3">
+        <span class="font-serif text-lg tracking-[0.22em] text-midnight">SKYBOOK</span>
+        <span class="px-2 py-0.5 rounded-full bg-midnight text-white font-mono text-[10px]">WEB-M3</span>
+        <span>• Flight Search, Booking & Check-In Platform</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <span>Uniform Seat Pricing</span>
+        <span>•</span>
+        <span>10-Min DB Seat Hold</span>
+        <span>•</span>
+        <span>Split-Ticket Engine</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & MOCK DATA ENGINE                                  -->
+  <!-- ===================================================================== -->
+  <script src="/js/00-api.js"></script>
+  <script src="/js/01-data.js"></script>
+  <script src="/js/02-airports.js"></script>
+  <script src="/js/03-nav-role.js"></script>
+  <script src="/js/04-search.js"></script>
+  <script src="/js/05-booking.js"></script>
+  <script src="/js/06-calendar.js"></script>
+  <script src="/js/07-trips.js"></script>
+  <script src="/js/08-admin.js"></script>
+  <script src="/js/09-toast.js"></script>
+  <script src="/js/10-init.js"></script>
+</body>
+</html>

@@ -8,8 +8,16 @@
     "start": "next start"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "jose": "^6.2.19",
     "next": "16.5.0",
+    "pdfkit": "^0.21.0",
+    "prisma": "^6.19.3",
+    "qrcode": "^1.5.4",
+    "razorpay": "^2.9.8",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   }
 }

@@ -33,6 +33,15 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# sqlite database
+dev.db
+dev.db-journal
+prisma/dev.db
+prisma/dev.db-journal
+
+# keep example env file in git while ignoring .env and .env.local
+!.env.example
+
 # vercel
 .vercel
 
