@@ -1,23 +1,28 @@
 import { prisma } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
+
+async function requireAdminUser() {
+  const user = await getCurrentUser();
+  if (!user?.id) {
+    return { error: Response.json({ error: 'UNAUTHORIZED' }, { status: 401 }) };
+  }
+  if (String(user.role || '').toLowerCase() !== 'admin') {
+    return { error: Response.json({ error: 'FORBIDDEN' }, { status: 403 }) };
+  }
+  return { user };
+}
 
 export async function GET(_req, { params }) {
   try {
-    const session = await getSession();
-    const userId = session?.userId || session?.id;
-    if (!userId) {
-      return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 });
-    }
-    if (session?.role && String(session.role).toLowerCase() !== 'admin') {
-      return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
-    }
+    const auth = await requireAdminUser();
+    if (auth.error) return auth.error;
 
     const { id } = await params;
     const bookings = await prisma.booking.findMany({
       where: { flightId: id, status: 'CONFIRMED' }
     });
 
-    const passengers = bookings.length;
+    const passengers = bookings.reduce((s, b) => s + (b.paxCount || 1), 0);
     const refund = bookings.reduce((s, b) => s + (b.totalAmount || 0), 0);
 
     let connections = 0;

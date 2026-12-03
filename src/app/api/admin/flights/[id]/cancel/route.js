@@ -1,14 +1,13 @@
 import { prisma } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth';
 
 export async function POST(_req, { params }) {
   try {
-    const session = await getSession();
-    const userId = session?.userId || session?.id;
-    if (!userId) {
+    const user = await getCurrentUser();
+    if (!user?.id) {
       return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
-    if (session?.role && String(session.role).toLowerCase() !== 'admin') {
+    if (String(user.role || '').toLowerCase() !== 'admin') {
       return Response.json({ error: 'FORBIDDEN' }, { status: 403 });
     }
 
@@ -41,11 +40,12 @@ export async function POST(_req, { params }) {
         });
         offers.push(offer);
 
+        const flightCode = flight.flightNumber || flight.flightNo || flight.id;
         await tx.notification.create({
           data: {
             userId: b.userId,
-            title: `Flight ${flight.flightNumber} Cancelled`,
-            message: `Flight ${flight.flightNumber} (${flight.originCode} → ${flight.destCode}) was cancelled under ${b.journeyRef}. Price-protected rebooking offer available.`
+            title: `Flight ${flightCode} Cancelled`,
+            message: `Flight ${flightCode} was cancelled under ${b.journeyRef}. Price-protected rebooking offer available.`
           }
         });
 
@@ -66,7 +66,7 @@ export async function POST(_req, { params }) {
 
     return Response.json({ ok: true, offers: result.offers });
   } catch (err) {
-    console.error(err);
-    return Response.json({ error: 'ADMIN_CANCEL_FAILED' }, { status: 500 });
+    console.error('ADMIN_CANCEL_ERROR:', err);
+    return Response.json({ error: 'ADMIN_CANCEL_FAILED', detail: err?.message }, { status: 500 });
   }
 }
