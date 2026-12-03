@@ -86,7 +86,7 @@ export async function GET() {
 
     return Response.json({ trips });
   } catch (err) {
-    console.error('TRIPS_GET_ERROR:', err);
-    return Response.json({ error: 'TRIPS_LOAD_FAILED', detail: err?.message || 'Unknown error' }, { status: 500 });
+    console.error(err);
+    return Response.json({ error: 'TRIPS_LOAD_FAILED' }, { status: 500 });
   }
 }
