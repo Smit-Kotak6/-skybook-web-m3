@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkyBook — Flight Search, Booking & Check-in Platform (`WEB-M3`)
 
-## Getting Started
+## 1. Project Title and PS Code
+- **Project Title:** SkyBook — Precision Aviation & Seamless Journeys
+- **PS Code:** `WEB-M3` (Track: Full Stack Web Development — Project Agamotto Round 2)
 
-First, run the development server:
+## 2. Team Name and Member Details
+- **Team Name:** `<Your Team Name>`
+- **Member 1 (Member A — Booking Engine & Payments):** `smit` | Reg No: `20253143` | Branch: `cs` | Year: `2nd`
+- **Member 2 (Member B — Trips, Admin Operations & Data):** `<dhruv>` | Reg No: `20253125` | Branch: `cs` | Year: `2nd`
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## 3. Problem Understanding and Proposed Solution
+- **Problem:** Flight reservation and airline operations workflows often suffer from seat-selection race conditions, inconsistent persistence across page reloads, opaque multi-leg split itineraries, and lack of real-time disruption/cancellation handling for both passengers and airline staff.
+- **Proposed Solution:** SkyBook (`WEB-M3`) is a full-stack flight search, seat-reservation, checkout, and airline operations web application backed by a relational SQLite database (via Prisma):
+  - **Passenger Experience:** Search direct and split-ticket routes, inspect 30-day fare calendars, set fare alerts and receive notifications, lock seats with database conflict detection (`409`), complete test-mode checkout, view/download boarding passes/tickets, and manage or cancel trips with full persistence across refreshes (`F5`).
+  - **Airline Operations (Admin):** View live flight loads and gate manifests, verify passenger boarding via Gate QR scan, schedule new flights, preview cancellation impact (affected passengers, connections, and refund exposure), and execute flight cancellations with automatic rebooking offers and passenger notifications.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 4. Tech Stack, Libraries, APIs and Datasets Used
+- **Frontend & UI:** HTML5, CSS3, Vanilla JavaScript modules (`public/js/*`), Next.js App Router (`src/app/*`), Tailwind CSS (CDN), Lucide Icons (CDN), Google Fonts (`Cormorant Garamond`, `Plus Jakarta Sans`, `JetBrains Mono`).
+- **Backend & Database:** Next.js Route Handlers (`src/app/api/*`), Prisma ORM (`prisma@6`, `@prisma/client@6`), SQLite (`dev.db`).
+- **Authentication, Payments & Documents:** `jose` (signed JWT session cookies), `bcryptjs` (password hashing), `zod` (validation), `razorpay` (test-mode order creation & HMAC-SHA256 signature verification with simulated fallback), `pdfkit` & `qrcode` (ticket/boarding pass generation).
+- **Dataset:** Deterministic local aviation dataset generated via `prisma/data/generate.js` and seeded via `prisma/seed.js` (6 Indian/international airports, multiple airlines and routes, 46 days of scheduled flights from `2026-12-01` to `2027-01-15`, seat maps, and demo accounts). No external third-party flight dataset was used.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 6. Setup and Run Instructions
+1. **Install dependencies:**
+   ```bash
+   npm installpplication/deploying) for more details.
