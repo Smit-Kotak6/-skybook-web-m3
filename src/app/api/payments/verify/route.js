@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { getCurrentUser } from '@/lib/auth';
 import { verifyRazorpaySignature } from '@/lib/razorpay';
@@ -147,9 +147,10 @@ export async function POST(req) {
 
     return NextResponse.json({ trip: created });
   } catch (err) {
+    console.error('PAYMENT_VERIFY_ERROR:', err);
     if (err.message === 'FLIGHT_NOT_FOUND') {
       return NextResponse.json({ error: 'FLIGHT_NOT_FOUND' }, { status: 404 });
     }
-    return NextResponse.json({ error: 'PAYMENT_VERIFY_FAILED' }, { status: 500 });
+    return NextResponse.json({ error: 'PAYMENT_VERIFY_FAILED', detail: err?.message || 'Unknown error' }, { status: 500 });
   }
 }

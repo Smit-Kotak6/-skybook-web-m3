@@ -1,4 +1,4 @@
-    // 5. WIDE 124-SEAT COMMERCIAL AIRLINER CABIN MAP & 10-MIN HOLD
+﻿    // 5. WIDE 124-SEAT COMMERCIAL AIRLINER CABIN MAP & 10-MIN HOLD
     let activeHoldId = null;
 
     async function openSeatSelectionModal(flightId) {
@@ -350,8 +350,18 @@
       }
 
       if (serverTrip) {
-        USER_TRIPS.unshift(serverTrip);
-        document.getElementById('trips-badge').textContent = USER_TRIPS.length;
+        try {
+          const fresh = await api('/api/trips');
+          if (fresh && Array.isArray(fresh.trips)) {
+            USER_TRIPS = fresh.trips;
+          } else {
+            USER_TRIPS.unshift(serverTrip);
+          }
+        } catch {
+          USER_TRIPS.unshift(serverTrip);
+        }
+        const badge = document.getElementById('trips-badge');
+        if (badge) badge.textContent = USER_TRIPS.length;
         clearInterval(holdTimerInterval);
         document.getElementById('seat-hold-banner').classList.add('hidden');
         activeHoldId = null;
@@ -381,7 +391,8 @@
       if (dbFlight) dbFlight.occupiedSeats.push(...selectedSeats);
 
       USER_TRIPS.unshift(newTrip);
-      document.getElementById('trips-badge').textContent = USER_TRIPS.length;
+      const badge = document.getElementById('trips-badge');
+      if (badge) badge.textContent = USER_TRIPS.length;
 
       releaseSeatHold(false);
       if (typeof renderMyTrips === 'function') renderMyTrips();
