@@ -1,17 +1,16 @@
-import { prisma } from '@/lib/db';
-import { getSession } from '@/lib/auth';
+﻿import { prisma } from '@/lib/db';
+import { getCurrentUser } from '@/lib/auth';
 import { toTripShape } from '@/lib/mappers';
 
 export async function GET() {
   try {
-    const session = await getSession();
-    const userId = session?.userId || session?.id;
-    if (!userId) {
+    const user = await getCurrentUser();
+    if (!user?.id) {
       return Response.json({ error: 'UNAUTHORIZED' }, { status: 401 });
     }
 
     const tripsRows = await prisma.trip.findMany({
-      where: { userId },
+      where: { userId: user.id },
       include: { bookings: true },
       orderBy: { createdAt: 'desc' }
     });
@@ -19,7 +18,7 @@ export async function GET() {
     const trips = tripsRows.map((t) => toTripShape(t, t.bookings || []));
     return Response.json({ trips });
   } catch (err) {
-    console.error(err);
-    return Response.json({ error: 'TRIPS_LOAD_FAILED' }, { status: 500 });
+    console.error('TRIPS_GET_ERROR:', err);
+    return Response.json({ error: 'TRIPS_LOAD_FAILED', detail: err?.message || 'Unknown error' }, { status: 500 });
   }
 }

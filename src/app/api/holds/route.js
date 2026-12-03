@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/db';
 import { config } from '@/lib/config';
 import { getCurrentUser } from '@/lib/auth';
@@ -21,11 +21,11 @@ export async function POST(req) {
       return NextResponse.json({ error: 'INVALID_HOLD_REQUEST' }, { status: 400 });
     }
 
+    const holdMinutes = Number(config?.seatHoldMinutes) > 0 ? Number(config.seatHoldMinutes) : 10;
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + config.seatHoldMinutes * 60 * 1000);
+    const expiresAt = new Date(now.getTime() + holdMinutes * 60 * 1000);
 
     const result = await prisma.$transaction(async (tx) => {
-      // Expire stale active holds first
       await tx.seatHold.updateMany({
         where: { flightId, status: 'ACTIVE', expiresAt: { lte: now } },
         data: { status: 'EXPIRED' }
@@ -77,6 +77,7 @@ export async function POST(req) {
       serverTime: now.toISOString()
     });
   } catch (err) {
-    return NextResponse.json({ error: 'HOLD_CREATE_FAILED' }, { status: 500 });
+    console.error('HOLD_POST_ERROR:', err);
+    return NextResponse.json({ error: 'HOLD_CREATE_FAILED', detail: err?.message || 'Unknown error' }, { status: 500 });
   }
 }
